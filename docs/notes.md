@@ -36,6 +36,10 @@ HA 2026.11 moved HACS into core as the **Marketplace** (domain `marketplace`, `h
 
 **Verified at OF (2026-11-05)**, a separate python in the HA container against the real class and the site's token: hook usable; private archive 404 without / 200 with the token (236 kB via codeload), private raw file 404 / 200, public archive 200 / 200; mirror URLs get nothing (`tests/test_download_auth.py`, stdlib only: `python3 -m unittest discover -s tests`).
 
+**Installed at OF from commit `1b27284`** through `marketplace/repository/install` (version `main`), one restart: sensor `on`, `reason: ok`, `store: marketplace`, the `hacs_missing` repair gone. A private install through the Marketplace then worked end to end (`ha-themes` v1.2.0 reinstalled, file rewritten). Not exercised live: the drift path (Marketplace token replaced -> write + reload), since OF's migrated token already matched; it is the plain `async_update_entry` + `async_schedule_reload`.
+
+**Profile (OF, 2026-11-05, 120 s, asyncio debug, a coordinator refresh x2 and a private theme install inside the window):** `hacs_token_manager` 0.007 s cumulative (5 `_async_update_data`, 3 wrapped `get`s), no slow callback or blocking call blamed on it (report exit 0; the 2 slow callbacks in the window had no owner of ours). 0.2.5 had no baseline worth taking: at OF it found no store and did nothing.
+
 ## Integration icon (v0.2.5)
 
 `custom_components/hacs_token_manager/brand/` holds `icon.png` 256², `icon@2x.png` 512² and lighter `dark_icon*.png`. HA 2026.3+ serves a custom integration's own `brand/` folder before the brands CDN (which has no `hacs_token_manager`). An original mark: a git branch graph with a key over it (grey #424242 + blue #2996D6; #C8C8C8 + #41BDF5 on dark), drawn with Pillow; not GitHub's Octocat, which is GitHub's trademark.
