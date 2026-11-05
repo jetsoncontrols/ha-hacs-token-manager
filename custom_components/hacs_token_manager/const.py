@@ -6,13 +6,20 @@ from datetime import timedelta
 
 DOMAIN = "hacs_token_manager"
 HACS_DOMAIN = "hacs"
+# HACS moved into Home Assistant core as the Marketplace in 2026.11
+MARKETPLACE_DOMAIN = "marketplace"
 
-# Config entry keys. CONF_TOKEN deliberately matches the key HACS stores its
-# own token under, since injection writes straight into HACS's entry data.
+# Which integration holds the token (see store.py)
+STORE_MARKETPLACE = "marketplace"
+STORE_HACS = "hacs"
+
+# Config entry keys. CONF_TOKEN deliberately matches the key the Marketplace
+# (and HACS before it) stores its own token under, since injection writes
+# straight into that entry's data.
 CONF_TOKEN = "token"
 CONF_TEST_REPO = "test_repo"
 
-# How often to check that HACS still holds our capable token and that the
+# How often to check that the Marketplace (or HACS) still holds our capable token and that the
 # token is still valid. Drift is rare (only on HACS re-auth), so this is a
 # safety poll, not a hot loop.
 UPDATE_INTERVAL = timedelta(minutes=15)
@@ -25,6 +32,7 @@ GITHUB_HEADERS = {
 
 # Repair issue ids
 ISSUE_PAT_INVALID = "pat_invalid"
+# Kept "hacs_missing" so the issue raised by 0.2.x is cleared, not orphaned
 ISSUE_HACS_MISSING = "hacs_missing"
 ISSUE_RESTART_REQUIRED = "restart_required"
 ISSUE_DOWNLOAD_AUTH = "download_auth_unavailable"

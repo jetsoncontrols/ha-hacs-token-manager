@@ -33,3 +33,14 @@ jobs:
           # submitted to the default HACS store, so the brands check (which
           # requires listing in home-assistant/brands) does not apply.
           ignore: brands
+
+  tests:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m unittest discover -s tests -v

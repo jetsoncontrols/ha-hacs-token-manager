@@ -28,7 +28,7 @@ async def async_setup_entry(
 class PrivateRepoAccessSensor(
     CoordinatorEntity[TokenManagerCoordinator], BinarySensorEntity
 ):
-    """On == HACS currently holds a valid private-repo-capable token."""
+    """On == the Marketplace (or HACS) runs on a valid private-repo-capable token."""
 
     _attr_has_entity_name = True
     _attr_name = "Private repo access"
@@ -58,4 +58,5 @@ class PrivateRepoAccessSensor(
         return {
             "reason": data.get("reason"),
             "heal_count": data.get("heal_count"),
+            "store": data.get("store"),
         }

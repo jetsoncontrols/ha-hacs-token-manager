@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "HACS Private Token Manager",
-        "description": "Choose how to give HACS a GitHub token that can read your private repositories.",
+        "description": "Choose how to give the Marketplace (HACS on Home Assistant before 2026.11) a GitHub token that can read your private repositories.",
         "menu_options": {
           "device": "Authorize with GitHub (browser login)",
           "manual": "Enter a token manually"
@@ -20,13 +20,13 @@
           "test_repo": "Test repository (optional)"
         },
         "data_description": {
-          "token": "Stored encrypted in the config entry and mirrored into HACS so private custom repositories install and update normally.",
+          "token": "Stored encrypted in the config entry and mirrored into the Marketplace (or HACS) so private custom repositories install and update normally.",
           "test_repo": "Optional owner/name (e.g. owner/your-private-repo). If set, the token is verified to actually read this private repository, not just to authenticate."
         }
       },
       "reconfigure": {
         "title": "Update GitHub token",
-        "description": "Rotate the GitHub token used for private HACS repositories.",
+        "description": "Rotate the GitHub token used for private custom repositories.",
         "data": {
           "token": "GitHub token",
           "test_repo": "Test repository (optional)"
@@ -53,12 +53,12 @@
   },
   "issues": {
     "pat_invalid": {
-      "title": "GitHub token for private HACS repos is invalid",
+      "title": "GitHub token for private repositories is invalid",
       "fix_flow": {
         "step": {
           "confirm": {
             "title": "Update GitHub token",
-            "description": "The stored GitHub token is no longer valid (expired or revoked), so HACS can no longer read your private repositories. Paste a new token to restore access.",
+            "description": "The stored GitHub token is no longer valid (expired or revoked), so the Marketplace can no longer read your private repositories. Paste a new token to restore access.",
             "data": {
               "token": "GitHub token"
             }
@@ -74,12 +74,12 @@
       }
     },
     "hacs_missing": {
-      "title": "HACS is not installed",
-      "description": "HACS Private Token Manager keeps HACS authenticated for private repositories, but no HACS integration was found. Install and set up HACS, then reload this integration."
+      "title": "Neither the Marketplace nor HACS is set up",
+      "description": "HACS Private Token Manager keeps the Marketplace (built into Home Assistant from 2026.11, HACS before that) authenticated for private repositories, but neither was found. Set up the Marketplace (or HACS on older Home Assistant), then reload this integration."
     },
     "download_auth_unavailable": {
-      "title": "Private-repo downloads may not work after a HACS update",
-      "description": "HACS Private Token Manager authenticates HACS's file downloads so private repositories can install and update. That could not be applied against the currently installed HACS version, most likely because HACS changed internally. Public repositories are unaffected, but installing or updating PRIVATE repositories will fail until HACS Private Token Manager is updated to match this HACS version. Please check for an update, or report it on the issue tracker."
+      "title": "Private repositories cannot be downloaded",
+      "description": "HACS Private Token Manager authenticates the GitHub downloads of the Marketplace (or HACS) so private repositories can install and update. That could not be applied to the version you run, most likely because its code changed. Public repositories are unaffected, but installing or updating PRIVATE repositories will fail until HACS Private Token Manager is updated. Please check for an update, or report it on the issue tracker."
     },
     "restart_required": {
       "title": "Restart Home Assistant to apply the HACS token",

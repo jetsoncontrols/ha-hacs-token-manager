@@ -1,6 +1,6 @@
 # Notes
 
-HA integration that lets HACS install private GitHub repos. Created 2026-07-21, current **v0.2.5**.
+HA integration that lets the Marketplace (HA 2026.11+) and HACS (older HA) install private GitHub repos. Created 2026-07-21, current **v0.3.0**.
 
 **`jetsoncontrols/ha-hacs-token-manager`** — public repo (the public bootstrap manager), domain `hacs_token_manager`, local: `~/Development/CONTROLS/ha-hacs-token-manager`.
 
@@ -19,6 +19,22 @@ HA integration that lets HACS install private GitHub repos. Created 2026-07-21, 
 **Dev-container verification (v0.2.1):** proven end-to-end in the HA-core dev container (`~/Development/hass_core`, container `blissful_bouman`, HA on localhost:8123; component mounted via `.devcontainer/devcontainer.json` + copied into `config/custom_components/`): browser auth → token → inject into HACS entry `data.token` → HACS re-ran setup rebuilding its live client from our token; plus the boot-drift self-heal path. Three bugs found+fixed there (commit `7f3f093`): (1) `async_show_progress_done` must hand off to a SEPARATE `finish` step (pointing back at the progress step hangs the spinner); (2) don't reload HACS inline in our first-refresh (`OperationNotAllowed`) — use `async_schedule_reload`, and during startup defer it to `EVENT_HOMEASSISTANT_STARTED` so HACS is fully loaded; (3) that started listener must be `@callback` (else `async_schedule_reload` runs off-loop → thread-safety RuntimeError).
 
 ---
+
+## The Marketplace (v0.3.0, HA 2026.11)
+
+HA 2026.11 moved HACS into core as the **Marketplace** (domain `marketplace`, `homeassistant/components/marketplace/`, a port of HACS: same catalog, `hacs.json`, custom repositories; websocket commands `marketplace/*`). HACS cannot be installed on 2026.11+. Found at OF on its first day (2026-11-05): 0.2.5 looked for a `hacs` entry, raised `hacs_missing` and did nothing else.
+
+**What carried over and what didn't (read from the 2026.11.0 source at OF):**
+- The token: the Marketplace keeps it in its entry's `data["token"]` and the migration copied HACS's, so the API side kept working (private repos visible, versions checked; installed custom repos re-checked every 48 h while a token is set).
+- Downloads: `MarketplaceManager._async_download_url` does `self.session.get(url=url, timeout=…)` with NO headers parameter anywhere, so 0.2.x's `headers=` patch has nothing to attach to. Archives come from `github.com/<repo>/archive/<sha>.zip` (redirect to codeload), single files from `raw.githubusercontent.com`. Without the token both 404 for a private repo.
+- **A failed download no longer destroys anything**: `utils/backup.py` backs the old content up and restores it (HACS deleted first).
+- **No update listener; reload is safe**: `async_unload_entry` waits for running installs, startup tasks re-run via `async_at_started`. So 0.3.0 writes the token and `async_schedule_reload`s (deferred to `EVENT_HOMEASSISTANT_STARTED`), no restart. Health compares `runtime_data.configuration.token` (what the RUNNING manager uses) with ours.
+- **Download profiles** (`profiles.py`): `default` (GitHub, `uses_github_account=True`) and `hasscn` (China mirrors, token never used: `configuration.token` is None). 0.3.0 reports `mirror_profile` and sends nothing there.
+- The Marketplace's own "Connect GitHub" (`marketplace/github/connect`, reconfigure) and its reauth use HACS's OAuth app (`CLIENT_ID 395a8e669c5de9f7c6e8`, no scope): either REPLACES our token. The 15-min drift check re-injects.
+
+**0.3.0's download patch:** after `MarketplaceManager.__init__` (wrapped at class level, since every reload builds a new manager; the running manager is wrapped directly too) the manager's `session` attribute is swapped for `AuthenticatedSession`, whose `get()` adds `Authorization: token <configuration.token>` for exact GitHub hostnames on a `uses_github_account` profile. After `__init__` that attribute is only used by `_async_download_url`; `GitHubAPI` and `CatalogClient` keep the real session they were handed. Guard: `_async_download_url.__code__.co_names` must still contain `session` and `get` (a code-object check, not `inspect.getsource`, which is a blocking file read). Hostnames are matched EXACTLY (0.2.x matched substrings, which a mirror URL `gh-proxy.org/https://github.com/...` would have matched, leaking the token).
+
+**Verified at OF (2026-11-05)**, a separate python in the HA container against the real class and the site's token: hook usable; private archive 404 without / 200 with the token (236 kB via codeload), private raw file 404 / 200, public archive 200 / 200; mirror URLs get nothing (`tests/test_download_auth.py`, stdlib only: `python3 -m unittest discover -s tests`).
 
 ## Integration icon (v0.2.5)
 
