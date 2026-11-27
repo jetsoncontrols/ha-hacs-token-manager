@@ -17,8 +17,10 @@ Checks, all from the repo root:
   2. every JSON file parses (two repos' Lint workflows check this);
   3. strings.json + translations/*.json against hassfest's value rules (`validate_translation_value`
      in home-assistant/core script/hassfest/translations.py, `string_with_no_html` in
-     helpers/config_validation.py).
-Pytest stays in CI: the suites need Python 3.14 and pytest-homeassistant-custom-component.
+     helpers/config_validation.py);
+  4. once those pass, every pytest command the workflows run, in the repo's `.venv` (Python 3.14
+     from pyenv + requirements_test.txt: CI's versions). A clone without a .venv skips this with a
+     note; ruff also comes from the .venv when there is one.
 
   python3 scripts/precommit.py          check (the git hook runs this; exit 1 = commit refused)
   python3 scripts/precommit.py --fix    let ruff fix and format what it can, then check
@@ -79,7 +81,10 @@ def check_ruff(fix: bool) -> list[str]:
     cmds = ruff_commands()
     if not cmds:
         return []
-    ruff = shutil.which("ruff")
+    # The repo's own .venv (Python 3.14 + requirements_test.txt, CI's versions) first, so the
+    # formatter is the same release CI runs; else whatever ruff is on the PATH.
+    venv_ruff = ROOT / ".venv" / "bin" / "ruff"
+    ruff = str(venv_ruff) if venv_ruff.exists() else shutil.which("ruff")
     if not ruff:
         return ["ruff is not installed: `pip install ruff` (CI runs " + " / ".join(" ".join(c) for c in cmds) + ")"]
     problems = []
@@ -95,6 +100,47 @@ def check_ruff(fix: bool) -> list[str]:
             out = (r.stdout + r.stderr).strip()
             problems.append(f"`{' '.join(cmd)}` failed (CI runs it):\n{out}")
     return problems
+
+
+def pytest_commands() -> list[list[str]]:
+    """The pytest commands in the repo's workflows (`pytest tests/ -q`, `python -m pytest -q`)."""
+    seen: list[list[str]] = []
+    wf = ROOT / ".github" / "workflows"
+    for path in sorted(wf.glob("*.y*ml")) if wf.is_dir() else []:
+        for raw in path.read_text().splitlines():
+            line = raw.split(" #", 1)[0].strip()
+            line = re.sub(r"^(-\s*)?run:\s*", "", line)
+            m = re.match(r"(?:python -m )?(pytest\b.*)$", line)
+            if m:
+                cmd = shlex.split(m.group(1))
+                if cmd not in seen:
+                    seen.append(cmd)
+    return seen
+
+
+def check_pytest() -> tuple[list[str], str | None]:
+    """CI's pytest, in the repo's .venv (Python 3.14 + requirements_test.txt); skipped without one."""
+    cmds = pytest_commands()
+    if not cmds:
+        return [], None
+    venv_pytest = ROOT / ".venv" / "bin" / "pytest"
+    if not venv_pytest.exists():
+        return [], (
+            "pytest skipped: no .venv (make one: ~/.pyenv/versions/3.14.10/bin/python -m venv "
+            ".venv && .venv/bin/pip install -r requirements_test.txt)"
+        )
+    problems = []
+    for cmd in cmds:
+        r = subprocess.run(
+            [str(venv_pytest), *cmd[1:], "-p", "no:cacheprovider"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        if r.returncode != 0:
+            tail = "\n".join((r.stdout + r.stderr).strip().splitlines()[-40:])
+            problems.append(f"`{' '.join(cmd)}` failed (CI runs it):\n{tail}")
+    return problems, None
 
 
 def check_json() -> list[str]:
@@ -159,6 +205,11 @@ def check_translations() -> list[str]:
 def main() -> int:
     fix = "--fix" in sys.argv[1:]
     problems = check_ruff(fix) + check_json() + check_translations()
+    if not problems:  # tests only once the cheap checks pass
+        test_problems, note = check_pytest()
+        problems += test_problems
+        if note:
+            print(f"pre-commit: {note}", file=sys.stderr)
     if not problems:
         return 0
     print("pre-commit: CI would fail this commit:\n", file=sys.stderr)
