@@ -1,0 +1,5 @@
+#!/bin/sh
+# Refuse a commit CI would fail (ruff, JSON, hassfest translation rules): scripts/precommit.py.
+# Active once `git config core.hooksPath .githooks` (Claude Code's session hook sets it).
+# Canonical copy: jetsoncontrols/deployment tools/integration-precommit/.
+exec python3 "$(git rev-parse --show-toplevel)/scripts/precommit.py"
